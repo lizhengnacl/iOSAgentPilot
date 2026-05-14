@@ -48,7 +48,7 @@ private struct SessionScreen: View {
 
             ScrollViewReader { proxy in
                 ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
+                    LazyVStack(alignment: .leading, spacing: 14) {
                         if model.hasMoreMessagesBefore {
                             loadMoreButton
                         }
@@ -59,7 +59,7 @@ private struct SessionScreen: View {
                                 title: "暂无消息",
                                 subtitle: "输入指令后开始远程驱动 Agent。"
                             )
-                            .frame(maxWidth: .infinity, minHeight: 420)
+                            .frame(maxWidth: .infinity, minHeight: 340)
                         } else {
                             ForEach(model.messages) { message in
                                 MessageBubble(
@@ -75,9 +75,9 @@ private struct SessionScreen: View {
                             .frame(height: 1)
                             .id("bottom")
                     }
-                    .padding(.horizontal, 18)
-                    .padding(.top, 18)
-                    .padding(.bottom, 12)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 14)
+                    .padding(.bottom, 8)
                 }
                 .background(APTheme.background)
                 .onChange(of: model.messages.count) {
@@ -103,26 +103,26 @@ private struct SessionScreen: View {
     }
 
     private var sessionHeader: some View {
-        HStack(spacing: 18) {
+        HStack(spacing: 14) {
             Circle()
                 .fill(model.isConnected ? APTheme.green : APTheme.red)
-                .frame(width: 12, height: 12)
+                .frame(width: 10, height: 10)
 
-            VStack(alignment: .leading, spacing: 7) {
+            VStack(alignment: .leading, spacing: 5) {
                 Text(cliDisplayName(model.cliConfig, fallback: model.localCliType))
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(APTheme.text)
 
                 HStack(spacing: 8) {
                     Text("AgentPilot")
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(APTheme.muted)
 
                     Text(cliStatusTitle(model.sessionStatus))
-                        .font(.system(size: 13, weight: .semibold))
+                        .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(APTheme.muted)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 3)
                         .background(APTheme.cardAlt)
                         .clipShape(Capsule())
                 }
@@ -134,14 +134,14 @@ private struct SessionScreen: View {
                 showNewSessionConfirm = true
             } label: {
                 Image(systemName: "plus.message")
-                    .font(.system(size: 22, weight: .semibold))
+                    .font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(APTheme.muted)
-                    .frame(width: 44, height: 44)
+                    .frame(width: 40, height: 40)
             }
         }
-        .padding(.horizontal, 22)
-        .padding(.top, 18)
-        .padding(.bottom, 17)
+        .padding(.horizontal, 16)
+        .padding(.top, 12)
+        .padding(.bottom, 12)
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -164,7 +164,7 @@ private struct SessionScreen: View {
     }
 
     private var composer: some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 7) {
             if draft.starts(with: "/") {
                 SlashCommandPicker(
                     filter: String(draft.dropFirst()),
@@ -175,7 +175,7 @@ private struct SessionScreen: View {
                 )
             }
 
-            HStack(spacing: 7) {
+            HStack(spacing: 5) {
                 CommandChip(title: "/ 命令", systemImage: "slash", tint: APTheme.blue) { draft = "/" }
                 CommandChip(title: ">_ Bash", systemImage: "terminal", tint: APTheme.orange) { draft = "! " }
                 CommandChip(title: "@ 文件", systemImage: "at", tint: APTheme.green) { draft = "@ " }
@@ -186,30 +186,30 @@ private struct SessionScreen: View {
             }
             .opacity(0.72)
 
-            HStack(spacing: 12) {
+            HStack(spacing: 8) {
                 TextField("输入指令...", text: $draft, axis: .vertical)
                     .lineLimit(1...5)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 16, weight: .medium))
+                    .font(.system(size: 15, weight: .medium))
                     .foregroundStyle(APTheme.text)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 15)
+                    .padding(.horizontal, 14)
+                    .padding(.vertical, 12)
                     .background(APTheme.input)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
                             .stroke(APTheme.borderStrong, lineWidth: 1)
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
                 Button {
                     model.sendMessage(draft)
                     draft = ""
                 } label: {
                     Image(systemName: "paperplane")
-                        .font(.system(size: 23, weight: .semibold))
+                        .font(.system(size: 21, weight: .semibold))
                         .foregroundStyle(APTheme.muted)
-                        .frame(width: 52, height: 52)
+                        .frame(width: 46, height: 46)
                         .background(APTheme.cardAlt)
                         .clipShape(Circle())
                 }
@@ -220,9 +220,9 @@ private struct SessionScreen: View {
                 InlineError(text: model.sessionError)
             }
         }
-        .padding(.horizontal, 14)
-        .padding(.top, 10)
-        .padding(.bottom, 12)
+        .padding(.horizontal, 12)
+        .padding(.top, 8)
+        .padding(.bottom, 9)
         .background(APTheme.header)
         .overlay(alignment: .top) {
             Rectangle()
@@ -241,30 +241,30 @@ private struct MessageBubble: View {
         switch message.type {
         case "user":
             HStack {
-                Spacer(minLength: 92)
+                Spacer(minLength: 72)
                 Text(message.content)
-                    .font(.system(size: 18, weight: .semibold))
+                    .font(.system(size: 17, weight: .semibold))
                     .foregroundStyle(.white)
                     .textSelection(.enabled)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 18)
+                    .padding(.horizontal, 16)
+                    .padding(.vertical, 13)
                     .background(APTheme.purpleGradient)
-                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
             }
 
         case "ai":
             HStack {
                 Text(message.content)
-                    .font(.system(size: 18, weight: .regular))
-                    .lineSpacing(7)
+                    .font(.system(size: 17, weight: .regular))
+                    .lineSpacing(5)
                     .foregroundStyle(APTheme.text)
                     .textSelection(.enabled)
-                    .padding(.horizontal, 18)
-                    .padding(.vertical, 18)
+                    .padding(.horizontal, 15)
+                    .padding(.vertical, 13)
                     .background(APTheme.bubble)
-                    .overlay(RoundedRectangle(cornerRadius: 18).stroke(APTheme.borderStrong, lineWidth: 1))
-                    .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
-                Spacer(minLength: 34)
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(APTheme.borderStrong, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+                Spacer(minLength: 28)
             }
 
         case "thinking":
@@ -293,31 +293,31 @@ private struct SystemMessageBubble: View {
 
     var body: some View {
         HStack {
-            HStack(spacing: 10) {
+            HStack(spacing: 8) {
                 Image(systemName: "terminal")
-                    .font(.system(size: 14, weight: .bold))
+                    .font(.system(size: 13, weight: .bold))
                     .foregroundStyle(APTheme.muted)
 
                 Text("系统消息")
-                    .font(.system(size: 15, weight: .bold))
+                    .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(APTheme.text)
 
                 if let time = message.time, !time.isEmpty {
                     Text(shortTime(time))
-                        .font(.system(size: 14, weight: .medium))
+                        .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(APTheme.muted)
                 }
 
                 Text(systemContent)
-                    .font(.system(size: 15, weight: .medium))
+                    .font(.system(size: 14, weight: .medium))
                     .foregroundStyle(APTheme.muted)
                     .lineLimit(1)
             }
-            .padding(.horizontal, 14)
-            .padding(.vertical, 10)
+            .padding(.horizontal, 12)
+            .padding(.vertical, 8)
             .background(APTheme.card)
-            .overlay(RoundedRectangle(cornerRadius: 18).stroke(APTheme.borderStrong, lineWidth: 1))
-            .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 16).stroke(APTheme.borderStrong, lineWidth: 1))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
 
             Spacer(minLength: 0)
         }
@@ -345,24 +345,24 @@ private struct ToolBubble: View {
                     expanded.toggle()
                 }
             } label: {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Image(systemName: expanded ? "chevron.down" : "chevron.right")
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(APTheme.purpleText)
 
                     Image(systemName: "terminal")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(APTheme.purpleText)
 
                     Text("工具调用")
-                        .font(.system(size: 16, weight: .bold))
+                        .font(.system(size: 15, weight: .bold))
                         .foregroundStyle(APTheme.purpleText)
 
                     Text(toolCountText)
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(APTheme.greenText)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 5)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 4)
                         .background(APTheme.green.opacity(0.18))
                         .clipShape(Capsule())
 
@@ -371,7 +371,7 @@ private struct ToolBubble: View {
                         .foregroundStyle(APTheme.muted)
 
                     Text(toolTitle)
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(APTheme.muted)
                         .lineLimit(1)
 
@@ -379,14 +379,14 @@ private struct ToolBubble: View {
 
                     if message.status == "success" {
                         Image(systemName: "checkmark")
-                            .font(.system(size: 16, weight: .bold))
+                            .font(.system(size: 15, weight: .bold))
                             .foregroundStyle(APTheme.green)
                     } else {
                         MessageStatusBadge(status: message.status)
                     }
                 }
-                .padding(.horizontal, 16)
-                .padding(.vertical, 14)
+                .padding(.horizontal, 14)
+                .padding(.vertical, 11)
             }
             .buttonStyle(.plain)
 
@@ -394,7 +394,7 @@ private struct ToolBubble: View {
                 Divider()
                     .overlay(APTheme.borderStrong)
 
-                VStack(alignment: .leading, spacing: 12) {
+                VStack(alignment: .leading, spacing: 10) {
                     if let details = message.toolDetails, !details.isEmpty {
                         ToolDetailBlock(title: "输入", text: details)
                     }
@@ -407,13 +407,13 @@ private struct ToolBubble: View {
                             .foregroundStyle(APTheme.muted)
                     }
                 }
-                .padding(16)
+                .padding(12)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(APTheme.bubble)
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(APTheme.borderStrong, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private var toolTitle: String {
@@ -433,17 +433,17 @@ private struct ConfirmBubble: View {
     let onConfirm: (Bool) -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack {
                 Label("需要确认", systemImage: "hand.raised.fill")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(APTheme.orange)
                 Spacer()
                 MessageStatusBadge(status: message.status)
             }
 
             Text(message.content)
-                .font(.system(size: 16))
+                .font(.system(size: 15))
                 .foregroundStyle(APTheme.text)
                 .textSelection(.enabled)
 
@@ -466,7 +466,7 @@ private struct ConfirmBubble: View {
             }
 
             if message.status == "pending" {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     PillButton(title: "拒绝", systemImage: "xmark", tint: APTheme.red) {
                         onConfirm(false)
                     }
@@ -476,10 +476,10 @@ private struct ConfirmBubble: View {
                 }
             }
         }
-        .padding(16)
+        .padding(14)
         .background(APTheme.bubble)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(APTheme.orange.opacity(0.35), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(APTheme.orange.opacity(0.35), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -489,22 +489,22 @@ private struct QuestionBubble: View {
     @State private var customAnswer = ""
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 11) {
             HStack {
                 Label("需要回答", systemImage: "questionmark.bubble.fill")
-                    .font(.system(size: 16, weight: .bold))
+                    .font(.system(size: 15, weight: .bold))
                     .foregroundStyle(APTheme.blue)
                 Spacer()
                 MessageStatusBadge(status: message.status)
             }
 
             Text(message.content)
-                .font(.system(size: 16))
+                .font(.system(size: 15))
                 .foregroundStyle(APTheme.text)
                 .textSelection(.enabled)
 
             ForEach(message.question?.questions ?? []) { item in
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 7) {
                     Text(item.header ?? item.question)
                         .font(.system(size: 13, weight: .bold))
                         .foregroundStyle(APTheme.muted)
@@ -527,9 +527,9 @@ private struct QuestionBubble: View {
                                 Image(systemName: "chevron.right")
                                     .foregroundStyle(APTheme.muted)
                             }
-                            .padding(12)
+                            .padding(10)
                             .background(APTheme.cardAlt)
-                            .clipShape(RoundedRectangle(cornerRadius: 12))
+                            .clipShape(RoundedRectangle(cornerRadius: 10))
                         }
                         .buttonStyle(.plain)
                     }
@@ -537,15 +537,15 @@ private struct QuestionBubble: View {
             }
 
             if message.status == "pending" {
-                HStack(spacing: 10) {
+                HStack(spacing: 8) {
                     TextField("自定义回答", text: $customAnswer, axis: .vertical)
                         .lineLimit(1...3)
                         .textInputAutocapitalization(.never)
                         .font(.system(size: 15))
                         .foregroundStyle(APTheme.text)
-                        .padding(12)
+                        .padding(10)
                         .background(APTheme.input)
-                        .clipShape(RoundedRectangle(cornerRadius: 12))
+                        .clipShape(RoundedRectangle(cornerRadius: 10))
 
                     Button {
                         let answer = customAnswer.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -555,7 +555,7 @@ private struct QuestionBubble: View {
                     } label: {
                         Image(systemName: "paperplane.fill")
                             .foregroundStyle(.white)
-                            .frame(width: 42, height: 42)
+                            .frame(width: 38, height: 38)
                             .background(APTheme.purple)
                             .clipShape(Circle())
                     }
@@ -563,10 +563,10 @@ private struct QuestionBubble: View {
                 }
             }
         }
-        .padding(16)
+        .padding(14)
         .background(APTheme.bubble)
-        .overlay(RoundedRectangle(cornerRadius: 18).stroke(APTheme.blue.opacity(0.35), lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(APTheme.blue.opacity(0.35), lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
     }
 }
 
@@ -579,14 +579,14 @@ private struct HistoryScreen: View {
             historyTabs
 
             ScrollView {
-                LazyVStack(spacing: 14) {
+                LazyVStack(spacing: 10) {
                     if model.historyLoading && model.historyTasks.isEmpty {
                         ProgressView()
                             .tint(APTheme.purple)
                             .frame(maxWidth: .infinity, minHeight: 240)
                     } else if model.filteredHistoryTasks.isEmpty {
                         EmptyState(systemImage: "clock", title: "暂无相关会话", subtitle: "完成的 Agent 任务会出现在这里。")
-                            .frame(maxWidth: .infinity, minHeight: 420)
+                            .frame(maxWidth: .infinity, minHeight: 340)
                     } else {
                         ForEach(model.filteredHistoryTasks) { task in
                             HistoryTaskRow(task: task) {
@@ -596,9 +596,9 @@ private struct HistoryScreen: View {
                         }
                     }
                 }
-                .padding(.horizontal, 18)
-                .padding(.top, 18)
-                .padding(.bottom, 24)
+                .padding(.horizontal, 14)
+                .padding(.top, 14)
+                .padding(.bottom, 16)
             }
         }
         .background(APTheme.background)
@@ -614,7 +614,7 @@ private struct HistoryScreen: View {
     private var historyHeader: some View {
         HStack {
             Text("历史记录")
-                .font(.system(size: 26, weight: .bold))
+                .font(.system(size: 24, weight: .bold))
                 .foregroundStyle(APTheme.text)
 
             Spacer()
@@ -626,9 +626,9 @@ private struct HistoryScreen: View {
             .foregroundStyle(APTheme.muted)
             .disabled(model.historyTasks.isEmpty)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 22)
-        .padding(.bottom, 18)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 12)
         .background(APTheme.header)
     }
 
@@ -639,7 +639,7 @@ private struct HistoryScreen: View {
             HistoryTabButton(title: "已完成", count: model.historyTasks.filter { $0.status == "completed" }.count, id: "completed", selection: $model.historyFilter)
             HistoryTabButton(title: "已失败", count: model.historyTasks.filter { $0.status == "failed" }.count, id: "failed", selection: $model.historyFilter)
         }
-        .frame(height: 66)
+        .frame(height: 56)
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
             Rectangle()
@@ -655,21 +655,21 @@ private struct HistoryTaskRow: View {
 
     var body: some View {
         Button(action: onOpen) {
-            VStack(alignment: .leading, spacing: 18) {
+            VStack(alignment: .leading, spacing: 12) {
                 HStack(alignment: .center) {
                     Label(historyStatusText(task.status), systemImage: historyIcon(task.status))
-                        .font(.system(size: 15, weight: .bold))
+                        .font(.system(size: 14, weight: .bold))
                         .foregroundStyle(historyColor(task.status))
 
                     Spacer()
 
                     Text(relativeTime(task.startTime))
-                        .font(.system(size: 15, weight: .medium))
+                        .font(.system(size: 14, weight: .medium))
                         .foregroundStyle(APTheme.muted)
                 }
 
                 Text(task.title)
-                    .font(.system(size: 18, weight: .bold))
+                    .font(.system(size: 17, weight: .bold))
                     .foregroundStyle(APTheme.text)
                     .lineLimit(2)
 
@@ -681,14 +681,14 @@ private struct HistoryTaskRow: View {
                     Text(task.duration ?? "1m 00s")
                     Spacer()
                     Image(systemName: "chevron.right")
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(APTheme.muted.opacity(0.7))
                 }
-                .font(.system(size: 15, weight: .medium))
+                .font(.system(size: 14, weight: .medium))
                 .foregroundStyle(APTheme.muted)
             }
-            .padding(.horizontal, 20)
-            .padding(.vertical, 20)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 14)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(APTheme.card)
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
@@ -722,7 +722,7 @@ private struct HistoryDetailSheet: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollView {
-                    LazyVStack(spacing: 14) {
+                    LazyVStack(spacing: 12) {
                         ForEach(displayedTask.messages ?? []) { message in
                             MessageBubble(
                                 message: message,
@@ -731,7 +731,7 @@ private struct HistoryDetailSheet: View {
                             )
                         }
                     }
-                    .padding(18)
+                    .padding(14)
                 }
             }
 
@@ -742,24 +742,24 @@ private struct HistoryDetailSheet: View {
     }
 
     private var followUpBar: some View {
-        VStack(spacing: 8) {
+        VStack(spacing: 6) {
             if displayedTask.canResume == true {
-                HStack(alignment: .bottom, spacing: 10) {
+                HStack(alignment: .bottom, spacing: 8) {
                     TextField("基于这段会话继续追问…", text: $model.historyFollowUp, axis: .vertical)
                         .lineLimit(1...4)
                         .font(.system(size: 15, weight: .medium))
                         .foregroundStyle(APTheme.text)
-                        .padding(.horizontal, 14)
-                        .padding(.vertical, 12)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 10)
                         .background(APTheme.input)
-                        .clipShape(RoundedRectangle(cornerRadius: 16))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
 
                     Button {
                         model.resumeHistoryFollowUp()
                     } label: {
                         Image(systemName: model.historyResuming ? "hourglass" : "paperplane.fill")
                             .foregroundStyle(.white)
-                            .frame(width: 46, height: 46)
+                            .frame(width: 42, height: 42)
                             .background(APTheme.purple)
                             .clipShape(Circle())
                     }
@@ -772,7 +772,7 @@ private struct HistoryDetailSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
         }
-        .padding(14)
+        .padding(12)
         .background(APTheme.header)
         .overlay(alignment: .top) {
             Rectangle().fill(APTheme.border).frame(height: 1)
@@ -816,15 +816,15 @@ private struct WorkspaceScreen: View {
     }
 
     private var workspaceHeader: some View {
-        VStack(alignment: .leading, spacing: 18) {
+        VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top) {
-                VStack(alignment: .leading, spacing: 8) {
+                VStack(alignment: .leading, spacing: 6) {
                     Text((model.cliConfig?.workDir ?? model.localWorkDir).lastPathComponentName)
-                        .font(.system(size: 24, weight: .bold))
+                        .font(.system(size: 22, weight: .bold))
                         .foregroundStyle(APTheme.text)
 
                     Text(formatShortWorkdir(model.cliConfig?.workDir ?? model.localWorkDir))
-                        .font(.system(size: 18, weight: .medium, design: .monospaced))
+                        .font(.system(size: 16, weight: .medium, design: .monospaced))
                         .foregroundStyle(APTheme.muted)
                         .lineLimit(1)
                 }
@@ -835,9 +835,9 @@ private struct WorkspaceScreen: View {
                     model.refreshCurrentWorkspaceMode()
                 } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 24, weight: .semibold))
+                        .font(.system(size: 22, weight: .semibold))
                         .foregroundStyle(APTheme.muted)
-                        .frame(width: 50, height: 50)
+                        .frame(width: 44, height: 44)
                         .background(APTheme.header)
                         .overlay(Circle().stroke(APTheme.borderStrong, lineWidth: 1))
                         .clipShape(Circle())
@@ -846,9 +846,9 @@ private struct WorkspaceScreen: View {
 
             AppSegmentedControl(selection: $model.workspaceMode)
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 22)
-        .padding(.bottom, 18)
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
+        .padding(.bottom, 14)
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
             Rectangle().fill(APTheme.border).frame(height: 1)
@@ -907,8 +907,8 @@ private struct WorkspaceScreen: View {
                             }
                         }
                     }
-                    .padding(.top, 26)
-                    .padding(.bottom, 28)
+                    .padding(.top, 18)
+                    .padding(.bottom, 18)
                 }
             } else {
                 EmptyState(systemImage: "folder", title: "暂无工作区", subtitle: "在设置中启动 CLI 后刷新。")
@@ -933,7 +933,7 @@ private struct WorkspaceScreen: View {
                 changeToolbar(changes)
 
                 ScrollView {
-                    LazyVStack(spacing: 12) {
+                    LazyVStack(spacing: 10) {
                         ForEach(changes.files) { file in
                             WorkspaceChangeRow(
                                 file: file,
@@ -944,7 +944,7 @@ private struct WorkspaceScreen: View {
                             )
                         }
                     }
-                    .padding(18)
+                    .padding(14)
                 }
             } else {
                 EmptyState(systemImage: "checkmark.seal", title: "工作区干净", subtitle: nil)
@@ -953,14 +953,14 @@ private struct WorkspaceScreen: View {
 
             if !model.changeActionError.isEmpty {
                 InlineError(text: model.changeActionError)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
                     .padding(.bottom, 10)
             }
         }
     }
 
     private func changeToolbar(_ changes: AgentPilotWorkdirChanges) -> some View {
-        VStack(spacing: 10) {
+        VStack(spacing: 8) {
             HStack {
                 Label(changes.branch ?? "HEAD", systemImage: "point.3.connected.trianglepath.dotted")
                     .font(.system(size: 13, weight: .semibold))
@@ -994,8 +994,8 @@ private struct WorkspaceScreen: View {
                 }
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
             Rectangle().fill(APTheme.border).frame(height: 1)
@@ -1008,23 +1008,23 @@ private struct SettingsScreen: View {
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 18) {
                 Text("设置")
-                    .font(.system(size: 26, weight: .bold))
+                    .font(.system(size: 24, weight: .bold))
                     .foregroundStyle(APTheme.text)
-                    .padding(.top, 12)
+                    .padding(.top, 8)
 
                 settingsSection("外观") {
                     SettingCard {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 14) {
                             CircleIcon(systemImage: "moon", tint: APTheme.text, background: APTheme.cardAlt)
 
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text("深色模式")
-                                    .font(.system(size: 20, weight: .bold))
+                                    .font(.system(size: 18, weight: .bold))
                                     .foregroundStyle(APTheme.text)
                                 Text("切换界面主题")
-                                    .font(.system(size: 15, weight: .medium))
+                                    .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(APTheme.muted)
                             }
 
@@ -1037,18 +1037,18 @@ private struct SettingsScreen: View {
                             .labelsHidden()
                             .tint(APTheme.purple)
                         }
-                        .padding(.vertical, 10)
+                        .padding(.vertical, 6)
                     }
                 }
 
                 settingsSection("连接信息") {
                     VStack(spacing: 0) {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 14) {
                             CircleIcon(systemImage: "server.rack", tint: APTheme.green, background: APTheme.green.opacity(0.16))
 
-                            VStack(alignment: .leading, spacing: 8) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text("Agent Server")
-                                    .font(.system(size: 20, weight: .bold))
+                                    .font(.system(size: 18, weight: .bold))
                                     .foregroundStyle(APTheme.text)
 
                                 HStack(spacing: 7) {
@@ -1056,24 +1056,24 @@ private struct SettingsScreen: View {
                                         .fill(model.isConnected ? APTheme.green : APTheme.red)
                                         .frame(width: 9, height: 9)
                                     Text(connectionTitle(model.connectionStatus))
-                                        .font(.system(size: 15, weight: .medium))
+                                        .font(.system(size: 14, weight: .medium))
                                         .foregroundStyle(APTheme.muted)
                                 }
                             }
 
                             Spacer()
                         }
-                        .padding(20)
+                        .padding(16)
 
                         Divider().overlay(APTheme.border)
 
-                        VStack(spacing: 20) {
+                        VStack(spacing: 14) {
                             SettingValueRow(title: "服务器地址", value: model.serverHost, copyable: true)
                             SettingValueRow(title: "端口", value: model.serverPort, copyable: true)
                             SettingValueRow(title: "CLI 状态", badge: cliStatusTitle(model.sessionStatus), tint: cliStatusColor(model.sessionStatus))
                             SettingValueRow(title: "权限模式", badge: "跳过权限检查", tint: APTheme.orange)
                         }
-                        .padding(20)
+                        .padding(16)
                     }
                     .background(APTheme.card)
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
@@ -1082,27 +1082,27 @@ private struct SettingsScreen: View {
 
                 settingsSection("CLI 配置") {
                     VStack(spacing: 0) {
-                        HStack(spacing: 16) {
+                        HStack(spacing: 14) {
                             CircleIcon(systemImage: "terminal", tint: APTheme.purpleText, background: Color.white.opacity(0.92))
 
-                            VStack(alignment: .leading, spacing: 6) {
+                            VStack(alignment: .leading, spacing: 4) {
                                 Text("运行环境")
-                                    .font(.system(size: 20, weight: .bold))
+                                    .font(.system(size: 18, weight: .bold))
                                     .foregroundStyle(APTheme.text)
                                 Text("配置底层 Agent CLI 参数")
-                                    .font(.system(size: 15, weight: .medium))
+                                    .font(.system(size: 14, weight: .medium))
                                     .foregroundStyle(APTheme.muted)
                             }
 
                             Spacer()
                         }
-                        .padding(20)
+                        .padding(16)
 
                         Divider().overlay(APTheme.border)
 
-                        VStack(alignment: .leading, spacing: 16) {
+                        VStack(alignment: .leading, spacing: 12) {
                             Text("CLI 类型")
-                                .font(.system(size: 17, weight: .medium))
+                                .font(.system(size: 16, weight: .medium))
                                 .foregroundStyle(APTheme.text)
 
                             CLITypePicker(value: Binding(
@@ -1110,7 +1110,7 @@ private struct SettingsScreen: View {
                                 set: { model.updateCLIType($0) }
                             ))
                         }
-                        .padding(20)
+                        .padding(16)
 
                         Divider().overlay(APTheme.border)
 
@@ -1125,20 +1125,20 @@ private struct SettingsScreen: View {
 
                         Divider().overlay(APTheme.border)
 
-                        VStack(alignment: .leading, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 10) {
                             Text("确认模式")
-                                .font(.system(size: 17, weight: .medium))
+                                .font(.system(size: 16, weight: .medium))
                                 .foregroundStyle(APTheme.text)
                             CLIConfirmPicker(value: Binding(
                                 get: { model.localConfirmMode },
                                 set: { model.updateConfirmMode($0) }
                             ))
                         }
-                        .padding(20)
+                        .padding(16)
 
                         Divider().overlay(APTheme.border)
 
-                        VStack(spacing: 10) {
+                        VStack(spacing: 8) {
                             if model.isConnected {
                                 FullWidthAction(title: "新开会话", systemImage: "plus.message", tint: APTheme.purple) {
                                     model.newSession()
@@ -1154,15 +1154,15 @@ private struct SettingsScreen: View {
                                 }
                             }
                         }
-                        .padding(20)
+                        .padding(16)
                     }
                     .background(APTheme.card)
                     .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                 }
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 30)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 22)
         }
         .background(APTheme.background)
         .sheet(isPresented: $model.dirPickerOpen) {
@@ -1172,9 +1172,9 @@ private struct SettingsScreen: View {
     }
 
     private func settingsSection<Content: View>(_ title: String, @ViewBuilder content: () -> Content) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 9) {
             Text(title)
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(APTheme.muted)
                 .padding(.leading, 4)
             content()
@@ -1287,34 +1287,34 @@ private struct CommitSheet: View {
                 }
                 .disabled(model.commitMessageLoading || model.stagedChangeCount == 0)
             }
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
 
             TextField("feat(scope): describe the change", text: $model.commitMessage, axis: .vertical)
                 .font(.system(size: 15, design: .monospaced))
                 .foregroundStyle(APTheme.text)
-                .lineLimit(8...14)
-                .padding(14)
+                .lineLimit(6...10)
+                .padding(12)
                 .background(APTheme.input)
-                .clipShape(RoundedRectangle(cornerRadius: 14))
-                .padding(.horizontal, 18)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .padding(.horizontal, 16)
 
             if !model.commitError.isEmpty {
                 InlineError(text: model.commitError)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
             }
 
             if !model.commitResult.isEmpty {
                 Label(model.commitResult, systemImage: "checkmark.circle.fill")
                     .font(.system(size: 13, weight: .semibold))
                     .foregroundStyle(APTheme.green)
-                    .padding(.horizontal, 18)
+                    .padding(.horizontal, 16)
             }
 
             FullWidthAction(title: model.commitLoading ? "提交中" : "提交代码", systemImage: "arrow.up.doc.fill", tint: APTheme.purple) {
                 model.commitChanges()
             }
             .disabled(model.commitLoading || model.commitMessage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || model.stagedChangeCount == 0)
-            .padding(.horizontal, 18)
+            .padding(.horizontal, 16)
 
             Spacer()
         }
@@ -1358,13 +1358,13 @@ private struct DirectoryPickerSheet: View {
 
                     if !model.dirPickerError.isEmpty {
                         InlineError(text: model.dirPickerError)
-                            .padding(18)
+                            .padding(14)
                     }
 
                     FullWidthAction(title: "使用当前目录", systemImage: "checkmark", tint: APTheme.purple) {
                         model.usePickedDirectory()
                     }
-                    .padding(18)
+                    .padding(14)
                 }
             }
             .overlay {
@@ -1395,20 +1395,20 @@ private struct AppTabBar: View {
                 Button {
                     selection = tab
                 } label: {
-                    VStack(spacing: 5) {
+                    VStack(spacing: 4) {
                         Image(systemName: icon)
-                            .font(.system(size: 26, weight: .medium))
+                            .font(.system(size: 24, weight: .medium))
                         Text(title)
-                            .font(.system(size: 12, weight: .semibold))
+                            .font(.system(size: 11, weight: .semibold))
                     }
                     .foregroundStyle(selection == tab ? APTheme.purple : APTheme.tabMuted)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 66)
+                    .frame(height: 60)
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.top, 4)
+        .padding(.top, 2)
         .background(APTheme.header)
         .overlay(alignment: .top) {
             Rectangle()
@@ -1426,9 +1426,9 @@ private struct AppSegmentedControl: View {
             segment(title: "代码", icon: "chevron.left.forwardslash.chevron.right", mode: .files)
             segment(title: "变更", icon: "point.3.connected.trianglepath.dotted", mode: .changes)
         }
-        .padding(5)
+        .padding(4)
         .background(APTheme.cardAlt)
-        .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
     }
 
     private func segment(title: String, icon: String, mode: AgentPilotWorkspaceMode) -> some View {
@@ -1436,12 +1436,12 @@ private struct AppSegmentedControl: View {
             selection = mode
         } label: {
             Label(title, systemImage: icon)
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(selection == mode ? APTheme.text : APTheme.muted)
                 .frame(maxWidth: .infinity)
-                .frame(height: 48)
+                .frame(height: 42)
                 .background(selection == mode ? APTheme.header : Color.clear)
-                .clipShape(RoundedRectangle(cornerRadius: 13, style: .continuous))
+                .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
         }
         .buttonStyle(.plain)
     }
@@ -1457,15 +1457,15 @@ private struct HistoryTabButton: View {
         Button {
             selection = id
         } label: {
-            VStack(spacing: 11) {
-                HStack(spacing: 8) {
+            VStack(spacing: 8) {
+                HStack(spacing: 7) {
                     Text(title)
-                        .font(.system(size: 17, weight: .bold))
+                        .font(.system(size: 16, weight: .bold))
 
                     Text("\(count)")
-                        .font(.system(size: 14, weight: .bold))
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                        .font(.system(size: 13, weight: .bold))
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
                         .background(selection == id ? APTheme.purple.opacity(0.65) : APTheme.cardAlt)
                         .clipShape(Circle())
                 }
@@ -1493,7 +1493,7 @@ private struct BreadcrumbDotBar: View {
                 Text(".")
                     .font(.system(size: 18, weight: .bold))
                     .foregroundStyle(APTheme.purple)
-                    .frame(width: 30, height: 34)
+                    .frame(width: 28, height: 30)
                     .background(Color.white.opacity(0.94))
                     .clipShape(RoundedRectangle(cornerRadius: 7))
             }
@@ -1517,8 +1517,8 @@ private struct BreadcrumbDotBar: View {
 
             Spacer()
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 14)
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
             Rectangle().fill(APTheme.border).frame(height: 1)
@@ -1543,21 +1543,21 @@ private struct FileEntryButton: View {
 
     var body: some View {
         Button(action: action) {
-            HStack(spacing: 17) {
+            HStack(spacing: 14) {
                 Image(systemName: systemImage)
-                    .font(.system(size: 20, weight: .medium))
+                    .font(.system(size: 18, weight: .medium))
                     .foregroundStyle(tint)
-                    .frame(width: 25)
+                    .frame(width: 22)
 
-                VStack(alignment: .leading, spacing: 5) {
+                VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 19, weight: .medium))
+                        .font(.system(size: 18, weight: .medium))
                         .foregroundStyle(APTheme.text)
                         .lineLimit(1)
 
                     if let subtitle, !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.system(size: 14, weight: .medium, design: .monospaced))
+                            .font(.system(size: 13, weight: .medium, design: .monospaced))
                             .foregroundStyle(APTheme.muted)
                             .lineLimit(1)
                     }
@@ -1571,8 +1571,8 @@ private struct FileEntryButton: View {
                         .foregroundStyle(APTheme.muted.opacity(0.68))
                 }
             }
-            .padding(.horizontal, 18)
-            .frame(minHeight: subtitle == nil ? 58 : 74)
+            .padding(.horizontal, 16)
+            .frame(minHeight: subtitle == nil ? 48 : 62)
         }
         .buttonStyle(.plain)
     }
@@ -1586,13 +1586,13 @@ private struct WorkspaceChangeRow: View {
     let onUnstage: () -> Void
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
+        VStack(alignment: .leading, spacing: 10) {
             Button(action: onOpen) {
-                HStack(spacing: 12) {
+                HStack(spacing: 10) {
                     Text(file.label)
                         .font(.system(size: 12, weight: .bold))
                         .foregroundStyle(changeColor(file.status))
-                        .frame(width: 48, height: 24)
+                        .frame(width: 44, height: 22)
                         .background(changeColor(file.status).opacity(0.14))
                         .clipShape(Capsule())
 
@@ -1600,9 +1600,9 @@ private struct WorkspaceChangeRow: View {
                         .foregroundStyle(fileColor(file.name))
                         .frame(width: 22)
 
-                    VStack(alignment: .leading, spacing: 4) {
+                    VStack(alignment: .leading, spacing: 3) {
                         Text(file.name)
-                            .font(.system(size: 17, weight: .bold))
+                            .font(.system(size: 16, weight: .bold))
                             .foregroundStyle(APTheme.text)
                             .lineLimit(1)
                         Text(file.path)
@@ -1631,7 +1631,7 @@ private struct WorkspaceChangeRow: View {
                 }
             }
         }
-        .padding(16)
+        .padding(14)
         .background(APTheme.card)
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
@@ -1658,11 +1658,11 @@ private struct CodeTextView: View {
                             .textSelection(.enabled)
                     }
                     .padding(.horizontal, 10)
-                    .padding(.vertical, 3)
+                    .padding(.vertical, 2)
                     .background(highlightLine == index + 1 ? APTheme.purple.opacity(0.12) : Color.clear)
                 }
             }
-            .padding(.vertical, 10)
+            .padding(.vertical, 8)
             .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
@@ -1692,7 +1692,7 @@ private struct DiffTextView: View {
                         .foregroundStyle(diffForeground(line))
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 10)
-                        .padding(.vertical, 3)
+                        .padding(.vertical, 2)
                         .background(diffBackground(line))
                         .textSelection(.enabled)
                 }
@@ -1722,7 +1722,7 @@ private struct SlashCommandPicker: View {
 
     var body: some View {
         ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 ForEach(filteredCommands, id: \.0) { command, description in
                     Button {
                         onSelect(command)
@@ -1736,16 +1736,16 @@ private struct SlashCommandPicker: View {
                                 .foregroundStyle(APTheme.muted)
                                 .lineLimit(1)
                         }
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 8)
+                        .padding(.horizontal, 8)
+                        .padding(.vertical, 6)
                         .background(APTheme.card)
-                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                        .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
                     .buttonStyle(.plain)
                 }
             }
         }
-        .frame(maxHeight: 58)
+        .frame(maxHeight: 50)
     }
 
     private var filteredCommands: [(String, String)] {
@@ -1780,8 +1780,8 @@ private struct CommandChip: View {
             Label(title, systemImage: systemImage)
                 .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(tint)
-                .padding(.horizontal, 9)
-                .padding(.vertical, 7)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 5)
                 .background(tint.opacity(0.10))
                 .overlay(RoundedRectangle(cornerRadius: 7).stroke(tint.opacity(0.35), lineWidth: 1))
                 .clipShape(RoundedRectangle(cornerRadius: 7))
@@ -1795,7 +1795,7 @@ private struct SettingCard<Content: View>: View {
 
     var body: some View {
         content
-            .padding(20)
+            .padding(16)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(APTheme.card)
             .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
@@ -1829,7 +1829,7 @@ private struct SettingValueRow: View {
     var body: some View {
         HStack {
             Text(title)
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(APTheme.muted)
 
             Spacer()
@@ -1838,20 +1838,20 @@ private struct SettingValueRow: View {
                 Text(badge)
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(tint)
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 4)
+                    .padding(.horizontal, 8)
+                    .padding(.vertical, 3)
                     .background(tint.opacity(0.16))
                     .clipShape(Capsule())
             } else if let value {
                 Text(value)
-                    .font(.system(size: 16, weight: .medium, design: .monospaced))
+                    .font(.system(size: 15, weight: .medium, design: .monospaced))
                     .foregroundStyle(APTheme.text)
                     .lineLimit(1)
                     .truncationMode(.middle)
 
                 if copyable {
                     Image(systemName: "doc.on.doc")
-                        .font(.system(size: 16, weight: .semibold))
+                        .font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(APTheme.muted)
                 }
             }
@@ -1865,31 +1865,31 @@ private struct SettingInputBlock: View {
     let systemImage: String?
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
+        VStack(alignment: .leading, spacing: 10) {
             Text(title)
-                .font(.system(size: 17, weight: .medium))
+                .font(.system(size: 16, weight: .medium))
                 .foregroundStyle(APTheme.text)
 
             HStack(spacing: 10) {
                 if let systemImage {
                     Image(systemName: systemImage)
-                        .font(.system(size: 18, weight: .semibold))
+                        .font(.system(size: 16, weight: .semibold))
                         .foregroundStyle(APTheme.folder)
                 }
 
                 TextField("", text: $text)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .font(.system(size: 17, weight: .medium, design: .monospaced))
+                    .font(.system(size: 16, weight: .medium, design: .monospaced))
                     .foregroundStyle(APTheme.text)
             }
-            .padding(.horizontal, 14)
-            .frame(height: 52)
+            .padding(.horizontal, 12)
+            .frame(height: 46)
             .background(APTheme.input)
             .overlay(RoundedRectangle(cornerRadius: 10).stroke(APTheme.borderStrong, lineWidth: 1))
             .clipShape(RoundedRectangle(cornerRadius: 10))
         }
-        .padding(20)
+        .padding(16)
     }
 }
 
@@ -1901,7 +1901,7 @@ private struct CLITypePicker: View {
             cliButton(title: "Claude Code", value: "claude")
             cliButton(title: "Codex CLI", value: "codex")
         }
-        .padding(5)
+        .padding(4)
         .background(APTheme.input)
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(APTheme.borderStrong, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -1912,10 +1912,10 @@ private struct CLITypePicker: View {
             value = tabValue
         } label: {
             Text(title)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(value == tabValue ? APTheme.purpleText : APTheme.muted)
                 .frame(maxWidth: .infinity)
-                .frame(height: 44)
+                .frame(height: 38)
                 .background(value == tabValue ? APTheme.card : Color.clear)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -1931,7 +1931,7 @@ private struct CLIConfirmPicker: View {
             confirmButton(title: "按次确认", value: "key")
             confirmButton(title: "自动确认", value: "auto")
         }
-        .padding(5)
+        .padding(4)
         .background(APTheme.input)
         .overlay(RoundedRectangle(cornerRadius: 10).stroke(APTheme.borderStrong, lineWidth: 1))
         .clipShape(RoundedRectangle(cornerRadius: 10))
@@ -1942,10 +1942,10 @@ private struct CLIConfirmPicker: View {
             value = tabValue
         } label: {
             Text(title)
-                .font(.system(size: 15, weight: .bold))
+                .font(.system(size: 14, weight: .bold))
                 .foregroundStyle(value == tabValue ? APTheme.purpleText : APTheme.muted)
                 .frame(maxWidth: .infinity)
-                .frame(height: 40)
+                .frame(height: 36)
                 .background(value == tabValue ? APTheme.card : Color.clear)
                 .clipShape(RoundedRectangle(cornerRadius: 8))
         }
@@ -1962,10 +1962,10 @@ private struct FullWidthAction: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.system(size: 16, weight: .bold))
+                .font(.system(size: 15, weight: .bold))
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity)
-                .frame(height: 46)
+                .frame(height: 42)
                 .background(tint)
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
@@ -1982,10 +1982,10 @@ private struct PillButton: View {
     var body: some View {
         Button(action: action) {
             Label(title, systemImage: systemImage)
-                .font(.system(size: 13, weight: .bold))
+                .font(.system(size: 12, weight: .bold))
                 .foregroundStyle(tint)
-                .padding(.horizontal, 11)
-                .padding(.vertical, 8)
+                .padding(.horizontal, 9)
+                .padding(.vertical, 6)
                 .background(tint.opacity(0.12))
                 .clipShape(Capsule())
         }
@@ -2024,9 +2024,9 @@ private struct ToolDetailBlock: View {
                     .font(.system(size: 12, design: .monospaced))
                     .foregroundStyle(APTheme.muted)
                     .textSelection(.enabled)
-                    .padding(10)
+                    .padding(8)
             }
-            .frame(maxHeight: 170)
+            .frame(maxHeight: 140)
             .background(APTheme.header)
             .clipShape(RoundedRectangle(cornerRadius: 10))
         }
@@ -2040,11 +2040,11 @@ private struct SystemNote: View {
     let tint: Color
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 8) {
             Image(systemName: systemImage)
                 .foregroundStyle(tint)
                 .frame(width: 18)
-            VStack(alignment: .leading, spacing: 5) {
+            VStack(alignment: .leading, spacing: 4) {
                 Text(title)
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(APTheme.text)
@@ -2057,10 +2057,10 @@ private struct SystemNote: View {
             }
             Spacer(minLength: 0)
         }
-        .padding(12)
+        .padding(10)
         .background(APTheme.card)
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(APTheme.borderStrong, lineWidth: 1))
-        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(APTheme.borderStrong, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
     }
 }
 
@@ -2070,13 +2070,13 @@ private struct EmptyState: View {
     let subtitle: String?
 
     var body: some View {
-        VStack(spacing: 12) {
+        VStack(spacing: 10) {
             Image(systemName: systemImage)
-                .font(.system(size: 38, weight: .medium))
+                .font(.system(size: 34, weight: .medium))
                 .foregroundStyle(APTheme.muted.opacity(0.7))
 
             Text(title)
-                .font(.system(size: 17, weight: .bold))
+                .font(.system(size: 16, weight: .bold))
                 .foregroundStyle(APTheme.muted)
                 .multilineTextAlignment(.center)
 
@@ -2088,7 +2088,7 @@ private struct EmptyState: View {
                     .padding(.horizontal, 30)
             }
         }
-        .padding(24)
+        .padding(20)
     }
 }
 
@@ -2113,9 +2113,9 @@ private struct CircleIcon: View {
 
     var body: some View {
         Image(systemName: systemImage)
-            .font(.system(size: 25, weight: .semibold))
+            .font(.system(size: 22, weight: .semibold))
             .foregroundStyle(tint)
-            .frame(width: 56, height: 56)
+            .frame(width: 48, height: 48)
             .background(background)
             .clipShape(Circle())
     }
@@ -2131,13 +2131,13 @@ private struct SheetHeader: View {
             Capsule()
                 .fill(APTheme.borderStrong)
                 .frame(width: 44, height: 5)
-                .padding(.top, 10)
-                .padding(.bottom, 12)
+                .padding(.top, 8)
+                .padding(.bottom, 10)
 
             HStack(alignment: .top, spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
                     Text(title)
-                        .font(.system(size: 18, weight: .bold))
+                        .font(.system(size: 17, weight: .bold))
                         .foregroundStyle(APTheme.text)
                         .lineLimit(1)
 
@@ -2155,14 +2155,14 @@ private struct SheetHeader: View {
                     Image(systemName: "xmark")
                         .font(.system(size: 16, weight: .bold))
                         .foregroundStyle(APTheme.muted)
-                        .frame(width: 34, height: 34)
+                        .frame(width: 32, height: 32)
                         .background(APTheme.cardAlt)
                         .clipShape(Circle())
                 }
                 .buttonStyle(.plain)
             }
-            .padding(.horizontal, 18)
-            .padding(.bottom, 14)
+            .padding(.horizontal, 16)
+            .padding(.bottom, 12)
         }
         .background(APTheme.header)
         .overlay(alignment: .bottom) {
@@ -2182,9 +2182,9 @@ private struct SectionTitle: View {
         Text(title)
             .font(.system(size: 13, weight: .bold))
             .foregroundStyle(APTheme.muted)
-            .padding(.horizontal, 18)
-            .padding(.top, 18)
-            .padding(.bottom, 8)
+            .padding(.horizontal, 16)
+            .padding(.top, 14)
+            .padding(.bottom, 6)
     }
 }
 
