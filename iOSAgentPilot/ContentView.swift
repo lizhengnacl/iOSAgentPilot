@@ -1231,7 +1231,7 @@ private struct FilePreview: View {
         } else if file.isBinary == true {
             EmptyState(systemImage: "doc.zipper", title: "二进制文件", subtitle: file.mimeType)
         } else {
-            CodeTextView(text: file.content ?? "", highlightLine: nil)
+            CodeTextView(text: file.content ?? "", language: CodeLanguage.detect(file), highlightLine: nil)
         }
     }
 }
@@ -1640,36 +1640,309 @@ private struct WorkspaceChangeRow: View {
 
 private struct CodeTextView: View {
     let text: String
+    let language: CodeLanguage
     let highlightLine: Int?
 
     var body: some View {
-        ScrollView([.vertical, .horizontal]) {
-            LazyVStack(alignment: .leading, spacing: 0) {
-                ForEach(Array(lines.enumerated()), id: \.offset) { index, line in
-                    HStack(alignment: .top, spacing: 10) {
-                        Text("\(index + 1)")
-                            .font(.system(size: 12, design: .monospaced))
-                            .foregroundStyle(APTheme.muted)
-                            .frame(width: 42, alignment: .trailing)
+        let fileLines = lines
+        let numberWidth = lineNumberWidth(for: fileLines.count)
 
-                        Text(line.isEmpty ? " " : line)
-                            .font(.system(size: 13, design: .monospaced))
-                            .foregroundStyle(APTheme.text)
-                            .textSelection(.enabled)
+        GeometryReader { geometry in
+            ScrollView([.vertical, .horizontal]) {
+                LazyVStack(alignment: .leading, spacing: 0) {
+                    ForEach(Array(fileLines.enumerated()), id: \.offset) { index, line in
+                        HStack(alignment: .top, spacing: 10) {
+                            Text(verbatim: "\(index + 1)")
+                                .font(.system(size: 12, design: .monospaced))
+                                .foregroundStyle(APTheme.muted)
+                                .frame(width: numberWidth, alignment: .trailing)
+
+                            Text(highlightedCodeLine(line, language: language))
+                                .font(.system(size: 13, design: .monospaced))
+                                .lineLimit(1)
+                                .fixedSize(horizontal: true, vertical: false)
+                                .textSelection(.enabled)
+                        }
+                        .padding(.horizontal, 10)
+                        .padding(.vertical, 2)
+                        .frame(minWidth: geometry.size.width, alignment: .leading)
+                        .background(highlightLine == index + 1 ? APTheme.purple.opacity(0.12) : Color.clear)
                     }
-                    .padding(.horizontal, 10)
-                    .padding(.vertical, 2)
-                    .background(highlightLine == index + 1 ? APTheme.purple.opacity(0.12) : Color.clear)
                 }
+                .padding(.vertical, 8)
+                .frame(minWidth: geometry.size.width, alignment: .leading)
             }
-            .padding(.vertical, 8)
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 
     private var lines: [String] {
         text.components(separatedBy: .newlines)
     }
+
+    private func lineNumberWidth(for lineCount: Int) -> CGFloat {
+        max(38, CGFloat(String(max(lineCount, 1)).count) * 8 + 16)
+    }
+}
+
+private enum CodeLanguage {
+    case swift
+    case javascript
+    case python
+    case go
+    case rust
+    case json
+    case html
+    case css
+    case shell
+    case yaml
+    case markdown
+    case plain
+
+    static func detect(_ file: AgentPilotWorkdirFile) -> CodeLanguage {
+        let name = (file.name ?? file.path ?? "").lowercased()
+        let mime = (file.mimeType ?? "").lowercased()
+
+        if name.hasSuffix(".swift") { return .swift }
+        if name.hasSuffix(".js") || name.hasSuffix(".jsx") || name.hasSuffix(".ts") || name.hasSuffix(".tsx") || name.hasSuffix(".mjs") || name.hasSuffix(".cjs") { return .javascript }
+        if name.hasSuffix(".py") { return .python }
+        if name.hasSuffix(".go") { return .go }
+        if name.hasSuffix(".rs") { return .rust }
+        if name.hasSuffix(".json") || name.hasSuffix(".jsonc") || name.hasSuffix(".lock") || mime.contains("json") { return .json }
+        if name.hasSuffix(".html") || name.hasSuffix(".htm") || name.hasSuffix(".xml") || name.hasSuffix(".svg") { return .html }
+        if name.hasSuffix(".css") || name.hasSuffix(".scss") || name.hasSuffix(".sass") || name.hasSuffix(".less") { return .css }
+        if name.hasSuffix(".sh") || name.hasSuffix(".bash") || name.hasSuffix(".zsh") || name.hasSuffix(".env") || name == "dockerfile" || name == "makefile" { return .shell }
+        if name.hasSuffix(".yml") || name.hasSuffix(".yaml") || name.hasSuffix(".toml") { return .yaml }
+        if name.hasSuffix(".md") || name.hasSuffix(".markdown") { return .markdown }
+
+        return .plain
+    }
+}
+
+private struct CodeHighlightRule {
+    let regex: NSRegularExpression
+    let color: Color
+    let captureGroup: Int
+
+    init(_ pattern: String, color: Color, captureGroup: Int = 0, options: NSRegularExpression.Options = []) {
+        regex = try! NSRegularExpression(pattern: pattern, options: options)
+        self.color = color
+        self.captureGroup = captureGroup
+    }
+}
+
+private func highlightedCodeLine(_ rawLine: String, language: CodeLanguage) -> AttributedString {
+    let line = rawLine.isEmpty ? " " : rawLine
+    var attributed = AttributedString(line)
+    attributed.foregroundColor = APTheme.text
+
+    let commentRange = codeCommentRange(in: line, language: language)
+    let codeRange = line.startIndex..<(commentRange?.lowerBound ?? line.endIndex)
+
+    for rule in codeHighlightRules(for: language) {
+        applyHighlightRule(rule, source: line, searchRange: codeRange, attributed: &attributed)
+    }
+
+    if let commentRange {
+        applyHighlightColor(APTheme.codeComment, sourceRange: commentRange, attributed: &attributed)
+    }
+
+    return attributed
+}
+
+private func codeHighlightRules(for language: CodeLanguage) -> [CodeHighlightRule] {
+    let commonStrings = CodeHighlightRule(#""([^"\\]|\\.)*"|'([^'\\]|\\.)*'|`([^`\\]|\\.)*`"#, color: APTheme.codeString)
+    let commonNumbers = CodeHighlightRule(#"\b(0x[0-9A-Fa-f]+|\d+(\.\d+)?)\b"#, color: APTheme.codeNumber)
+
+    switch language {
+    case .swift:
+        return [
+            CodeHighlightRule(#"\b(import|class|struct|enum|protocol|extension|func|var|let|if|else|switch|case|default|for|while|repeat|guard|defer|return|throw|throws|try|catch|async|await|in|where|as|is|init|deinit|private|fileprivate|internal|public|open|static|final|override|mutating|nonmutating|associatedtype|typealias|some|any|nil|true|false|self|Self|super)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\b[A-Z][A-Za-z0-9_]*\b"#, color: APTheme.codeType),
+            CodeHighlightRule(#"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?=\()"#, color: APTheme.codeFunction, captureGroup: 1),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .javascript:
+        return [
+            CodeHighlightRule(#"\b(import|from|export|default|const|let|var|function|return|if|else|switch|case|for|while|do|break|continue|class|extends|new|this|super|async|await|try|catch|finally|throw|typeof|instanceof|in|of|as|type|interface|enum|public|private|protected|readonly|static|null|undefined|true|false)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\b[A-Z][A-Za-z0-9_$]*\b"#, color: APTheme.codeType),
+            CodeHighlightRule(#"\b([A-Za-z_$][A-Za-z0-9_$]*)\s*(?=\()"#, color: APTheme.codeFunction, captureGroup: 1),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .python:
+        return [
+            CodeHighlightRule(#"\b(import|from|as|class|def|return|if|elif|else|for|while|break|continue|try|except|finally|raise|with|lambda|yield|async|await|in|is|not|and|or|None|True|False|self|pass|global|nonlocal)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?=\()"#, color: APTheme.codeFunction, captureGroup: 1),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .go:
+        return [
+            CodeHighlightRule(#"\b(package|import|func|var|const|type|struct|interface|map|chan|go|defer|select|case|default|switch|if|else|for|range|return|break|continue|fallthrough|nil|true|false)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\b[A-Z][A-Za-z0-9_]*\b"#, color: APTheme.codeType),
+            CodeHighlightRule(#"\b([A-Za-z_][A-Za-z0-9_]*)\s*(?=\()"#, color: APTheme.codeFunction, captureGroup: 1),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .rust:
+        return [
+            CodeHighlightRule(#"\b(use|mod|pub|crate|super|self|Self|fn|let|mut|const|static|struct|enum|trait|impl|type|where|match|if|else|loop|while|for|in|return|break|continue|async|await|move|ref|as|dyn|unsafe|true|false|None|Some|Ok|Err)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\b[A-Z][A-Za-z0-9_]*\b"#, color: APTheme.codeType),
+            CodeHighlightRule(#"\b([A-Za-z_][A-Za-z0-9_]*)!?\s*(?=\()"#, color: APTheme.codeFunction, captureGroup: 1),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .json:
+        return [
+            CodeHighlightRule(#"\b(true|false|null)\b"#, color: APTheme.codeKeyword),
+            commonNumbers,
+            commonStrings,
+            CodeHighlightRule(#""([^"\\]|\\.)*"\s*:"#, color: APTheme.codeAttribute)
+        ]
+
+    case .html:
+        return [
+            commonStrings,
+            CodeHighlightRule(#"</?[A-Za-z][A-Za-z0-9:-]*"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\s([A-Za-z_:][-A-Za-z0-9_:.]*)(?==)"#, color: APTheme.codeAttribute, captureGroup: 1)
+        ]
+
+    case .css:
+        return [
+            CodeHighlightRule(#"(^|\s|;)([-A-Za-z]+)(?=\s*:)"#, color: APTheme.codeAttribute, captureGroup: 2),
+            CodeHighlightRule(#"\b(auto|none|block|inline|flex|grid|absolute|relative|fixed|sticky|solid|hidden|visible|transparent|inherit|initial|unset|var|calc|rgb|rgba|hsl|hsla)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"#[0-9A-Fa-f]{3,8}\b"#, color: APTheme.codeString),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .shell:
+        return [
+            CodeHighlightRule(#"\b(if|then|else|elif|fi|for|while|do|done|case|esac|function|return|export|local|readonly|unset|alias|source|in)\b"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"\$[A-Za-z_][A-Za-z0-9_]*|\$\{[^}]+\}"#, color: APTheme.codeAttribute),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .yaml:
+        return [
+            CodeHighlightRule(#"^\s*-?\s*([A-Za-z0-9_.-]+)\s*:"#, color: APTheme.codeAttribute, captureGroup: 1),
+            CodeHighlightRule(#"\b(true|false|null|yes|no|on|off)\b"#, color: APTheme.codeKeyword, options: [.caseInsensitive]),
+            commonNumbers,
+            commonStrings
+        ]
+
+    case .markdown:
+        return [
+            CodeHighlightRule(#"^#{1,6}\s+.*$"#, color: APTheme.codeKeyword),
+            CodeHighlightRule(#"`[^`]+`"#, color: APTheme.codeString),
+            CodeHighlightRule(#"\[[^\]]+\]\([^)]+\)"#, color: APTheme.codeAttribute),
+            CodeHighlightRule(#"(\*\*|__)[^*_]+(\*\*|__)"#, color: APTheme.codeType)
+        ]
+
+    case .plain:
+        return []
+    }
+}
+
+private func codeCommentRange(in line: String, language: CodeLanguage) -> Range<String.Index>? {
+    let markers: [String]
+    switch language {
+    case .swift, .javascript, .go, .rust:
+        markers = ["//", "/*"]
+    case .python, .shell, .yaml:
+        markers = ["#"]
+    case .html:
+        markers = ["<!--"]
+    case .css:
+        markers = ["/*"]
+    case .json, .markdown, .plain:
+        markers = []
+    }
+
+    guard !markers.isEmpty else { return nil }
+
+    var index = line.startIndex
+    var quote: Character?
+    var isEscaped = false
+
+    while index < line.endIndex {
+        let character = line[index]
+
+        if isEscaped {
+            isEscaped = false
+            index = line.index(after: index)
+            continue
+        }
+
+        if character == "\\" {
+            isEscaped = true
+            index = line.index(after: index)
+            continue
+        }
+
+        if let activeQuote = quote {
+            if character == activeQuote {
+                quote = nil
+            }
+            index = line.index(after: index)
+            continue
+        }
+
+        if character == "\"" || character == "'" || character == "`" {
+            quote = character
+            index = line.index(after: index)
+            continue
+        }
+
+        for marker in markers where line[index...].hasPrefix(marker) {
+            return index..<line.endIndex
+        }
+
+        index = line.index(after: index)
+    }
+
+    return nil
+}
+
+private func applyHighlightRule(
+    _ rule: CodeHighlightRule,
+    source: String,
+    searchRange: Range<String.Index>,
+    attributed: inout AttributedString
+) {
+    let nsRange = NSRange(searchRange, in: source)
+    rule.regex.enumerateMatches(in: source, range: nsRange) { match, _, _ in
+        guard
+            let match,
+            match.numberOfRanges > rule.captureGroup,
+            let range = Range(match.range(at: rule.captureGroup), in: source)
+        else {
+            return
+        }
+        applyHighlightColor(rule.color, sourceRange: range, attributed: &attributed)
+    }
+}
+
+private func applyHighlightColor(
+    _ color: Color,
+    sourceRange: Range<String.Index>,
+    attributed: inout AttributedString
+) {
+    guard
+        let lower = AttributedString.Index(sourceRange.lowerBound, within: attributed),
+        let upper = AttributedString.Index(sourceRange.upperBound, within: attributed)
+    else {
+        return
+    }
+
+    attributed[lower..<upper].foregroundColor = color
 }
 
 private struct DiffTextView: View {
@@ -1677,27 +1950,34 @@ private struct DiffTextView: View {
     let truncated: Bool
 
     var body: some View {
-        ScrollView([.vertical, .horizontal]) {
-            VStack(alignment: .leading, spacing: 0) {
-                if truncated {
-                    Text("diff 内容过长，已截断。")
-                        .font(.system(size: 13, weight: .semibold))
-                        .foregroundStyle(APTheme.orange)
-                        .padding(12)
-                }
+        let diffLines = diff.components(separatedBy: .newlines)
 
-                ForEach(Array(diff.components(separatedBy: .newlines).enumerated()), id: \.offset) { _, line in
-                    Text(line.isEmpty ? " " : line)
-                        .font(.system(size: 13, design: .monospaced))
-                        .foregroundStyle(diffForeground(line))
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 2)
-                        .background(diffBackground(line))
-                        .textSelection(.enabled)
+        GeometryReader { geometry in
+            ScrollView([.vertical, .horizontal]) {
+                VStack(alignment: .leading, spacing: 0) {
+                    if truncated {
+                        Text("diff 内容过长，已截断。")
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(APTheme.orange)
+                            .padding(12)
+                            .frame(minWidth: geometry.size.width, alignment: .leading)
+                    }
+
+                    ForEach(Array(diffLines.enumerated()), id: \.offset) { _, line in
+                        Text(verbatim: line.isEmpty ? " " : line)
+                            .font(.system(size: 13, design: .monospaced))
+                            .foregroundStyle(diffForeground(line))
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .textSelection(.enabled)
+                            .padding(.horizontal, 10)
+                            .padding(.vertical, 2)
+                            .frame(minWidth: geometry.size.width, alignment: .leading)
+                            .background(diffBackground(line))
+                    }
                 }
+                .frame(minWidth: geometry.size.width, alignment: .leading)
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
         }
     }
 }
@@ -2208,6 +2488,13 @@ private enum APTheme {
     static let orange = Color(hex: 0xF59E0B)
     static let red = Color(hex: 0xEF4444)
     static let folder = Color(hex: 0xF2A600)
+    static let codeKeyword = Color(hex: 0xC084FC)
+    static let codeString = Color(hex: 0xFBBF24)
+    static let codeNumber = Color(hex: 0x67E8F9)
+    static let codeComment = Color(hex: 0x6B7280)
+    static let codeType = Color(hex: 0x60A5FA)
+    static let codeFunction = Color(hex: 0x34D399)
+    static let codeAttribute = Color(hex: 0xF472B6)
 
     static let purpleGradient = LinearGradient(
         colors: [Color(hex: 0x7D3DF2), Color(hex: 0x913DFF)],
