@@ -254,11 +254,7 @@ private struct MessageBubble: View {
 
         case "ai":
             HStack {
-                Text(message.content)
-                    .font(.system(size: 17, weight: .regular))
-                    .lineSpacing(5)
-                    .foregroundStyle(APTheme.text)
-                    .textSelection(.enabled)
+                MarkdownMessageText(text: message.content, fontSize: 17, foreground: APTheme.text, lineSpacing: 5)
                     .padding(.horizontal, 15)
                     .padding(.vertical, 13)
                     .background(APTheme.bubble)
@@ -286,6 +282,145 @@ private struct MessageBubble: View {
             SystemMessageBubble(message: message)
         }
     }
+}
+
+private struct MarkdownMessageText: View {
+    let text: String
+    var fontSize: CGFloat
+    var weight: Font.Weight = .regular
+    var foreground: Color
+    var lineSpacing: CGFloat = 4
+
+    var body: some View {
+        let blocks = markdownBlocks(from: text)
+
+        VStack(alignment: .leading, spacing: 8) {
+            ForEach(Array(blocks.enumerated()), id: \.offset) { _, block in
+                switch block {
+                case let .text(value):
+                    if !value.isEmpty {
+                        Text(markdownAttributedText(value, fontSize: fontSize, foreground: foreground))
+                            .font(.system(size: fontSize, weight: weight))
+                            .lineSpacing(lineSpacing)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .textSelection(.enabled)
+                    }
+
+                case let .code(languageHint, code):
+                    MarkdownCodeBlock(code: code, language: CodeLanguage.detectFence(languageHint))
+                }
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+private enum MarkdownBlock {
+    case text(String)
+    case code(language: String?, code: String)
+}
+
+private struct MarkdownCodeBlock: View {
+    let code: String
+    let language: CodeLanguage
+
+    var body: some View {
+        ScrollView(.horizontal, showsIndicators: true) {
+            VStack(alignment: .leading, spacing: 0) {
+                ForEach(Array(lines.enumerated()), id: \.offset) { _, line in
+                    Text(highlightedCodeLine(line, language: language))
+                        .font(.system(size: 12, design: .monospaced))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .textSelection(.enabled)
+                        .padding(.vertical, 2)
+                }
+            }
+            .padding(.horizontal, 10)
+            .padding(.vertical, 8)
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .background(APTheme.header)
+        .overlay(RoundedRectangle(cornerRadius: 10).stroke(APTheme.borderStrong, lineWidth: 1))
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+    }
+
+    private var lines: [String] {
+        code.components(separatedBy: .newlines)
+    }
+}
+
+private func markdownBlocks(from text: String) -> [MarkdownBlock] {
+    var blocks: [MarkdownBlock] = []
+    var textLines: [String] = []
+    var codeLines: [String] = []
+    var languageHint: String?
+    var isInCodeFence = false
+
+    func flushText() {
+        guard !textLines.isEmpty else { return }
+        blocks.append(.text(textLines.joined(separator: "\n")))
+        textLines.removeAll(keepingCapacity: true)
+    }
+
+    func flushCode() {
+        blocks.append(.code(language: languageHint, code: codeLines.joined(separator: "\n")))
+        codeLines.removeAll(keepingCapacity: true)
+        languageHint = nil
+    }
+
+    for line in text.components(separatedBy: .newlines) {
+        let trimmed = line.trimmingCharacters(in: .whitespaces)
+        if trimmed.hasPrefix("```") {
+            if isInCodeFence {
+                flushCode()
+                isInCodeFence = false
+            } else {
+                flushText()
+                let hint = String(trimmed.dropFirst(3)).trimmingCharacters(in: .whitespacesAndNewlines)
+                languageHint = hint.isEmpty ? nil : hint
+                isInCodeFence = true
+            }
+            continue
+        }
+
+        if isInCodeFence {
+            codeLines.append(line)
+        } else {
+            textLines.append(line)
+        }
+    }
+
+    if isInCodeFence {
+        flushCode()
+    } else {
+        flushText()
+    }
+
+    if blocks.isEmpty {
+        return [.text(text)]
+    }
+
+    return blocks
+}
+
+private func markdownAttributedText(_ text: String, fontSize: CGFloat, foreground: Color) -> AttributedString {
+    let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .full)
+    var attributed = (try? AttributedString(markdown: text, options: options)) ?? AttributedString(text)
+    attributed.foregroundColor = foreground
+
+    for run in attributed.runs {
+        if run.link != nil {
+            attributed[run.range].foregroundColor = APTheme.purpleText
+        }
+
+        if let intent = run.inlinePresentationIntent, intent.contains(.code) {
+            attributed[run.range].font = .system(size: fontSize, design: .monospaced)
+            attributed[run.range].foregroundColor = APTheme.codeString
+        }
+    }
+
+    return attributed
 }
 
 private struct SystemMessageBubble: View {
@@ -402,9 +537,7 @@ private struct ToolBubble: View {
                         ToolDetailBlock(title: "输出", text: result)
                     }
                     if (message.toolDetails?.isEmpty ?? true) && (message.toolResult?.isEmpty ?? true) {
-                        Text(message.content)
-                            .font(.system(size: 14, weight: .medium))
-                            .foregroundStyle(APTheme.muted)
+                        MarkdownMessageText(text: message.content, fontSize: 14, weight: .medium, foreground: APTheme.muted)
                     }
                 }
                 .padding(12)
@@ -442,10 +575,7 @@ private struct ConfirmBubble: View {
                 MessageStatusBadge(status: message.status)
             }
 
-            Text(message.content)
-                .font(.system(size: 15))
-                .foregroundStyle(APTheme.text)
-                .textSelection(.enabled)
+            MarkdownMessageText(text: message.content, fontSize: 15, foreground: APTheme.text)
 
             if let permission = message.permission {
                 VStack(alignment: .leading, spacing: 6) {
@@ -498,10 +628,7 @@ private struct QuestionBubble: View {
                 MessageStatusBadge(status: message.status)
             }
 
-            Text(message.content)
-                .font(.system(size: 15))
-                .foregroundStyle(APTheme.text)
-                .textSelection(.enabled)
+            MarkdownMessageText(text: message.content, fontSize: 15, foreground: APTheme.text)
 
             ForEach(message.question?.questions ?? []) { item in
                 VStack(alignment: .leading, spacing: 7) {
@@ -1702,17 +1829,31 @@ private enum CodeLanguage {
         let name = (file.name ?? file.path ?? "").lowercased()
         let mime = (file.mimeType ?? "").lowercased()
 
+        return detect(name: name, mime: mime)
+    }
+
+    static func detectFence(_ hint: String?) -> CodeLanguage {
+        guard let hint, !hint.isEmpty else {
+            return .plain
+        }
+
+        return detect(name: hint.lowercased(), mime: "")
+    }
+
+    private static func detect(name: String, mime: String) -> CodeLanguage {
         if name.hasSuffix(".swift") { return .swift }
-        if name.hasSuffix(".js") || name.hasSuffix(".jsx") || name.hasSuffix(".ts") || name.hasSuffix(".tsx") || name.hasSuffix(".mjs") || name.hasSuffix(".cjs") { return .javascript }
-        if name.hasSuffix(".py") { return .python }
-        if name.hasSuffix(".go") { return .go }
-        if name.hasSuffix(".rs") { return .rust }
-        if name.hasSuffix(".json") || name.hasSuffix(".jsonc") || name.hasSuffix(".lock") || mime.contains("json") { return .json }
-        if name.hasSuffix(".html") || name.hasSuffix(".htm") || name.hasSuffix(".xml") || name.hasSuffix(".svg") { return .html }
-        if name.hasSuffix(".css") || name.hasSuffix(".scss") || name.hasSuffix(".sass") || name.hasSuffix(".less") { return .css }
+        if ["swift"].contains(name) { return .swift }
+        if name.hasSuffix(".js") || name.hasSuffix(".jsx") || name.hasSuffix(".ts") || name.hasSuffix(".tsx") || name.hasSuffix(".mjs") || name.hasSuffix(".cjs") || ["js", "jsx", "javascript", "ts", "tsx", "typescript"].contains(name) { return .javascript }
+        if name.hasSuffix(".py") || ["py", "python"].contains(name) { return .python }
+        if name.hasSuffix(".go") || name == "go" { return .go }
+        if name.hasSuffix(".rs") || ["rs", "rust"].contains(name) { return .rust }
+        if name.hasSuffix(".json") || name.hasSuffix(".jsonc") || name.hasSuffix(".lock") || mime.contains("json") || ["json", "jsonc"].contains(name) { return .json }
+        if name.hasSuffix(".html") || name.hasSuffix(".htm") || name.hasSuffix(".xml") || name.hasSuffix(".svg") || ["html", "xml", "svg"].contains(name) { return .html }
+        if name.hasSuffix(".css") || name.hasSuffix(".scss") || name.hasSuffix(".sass") || name.hasSuffix(".less") || ["css", "scss", "sass", "less"].contains(name) { return .css }
         if name.hasSuffix(".sh") || name.hasSuffix(".bash") || name.hasSuffix(".zsh") || name.hasSuffix(".env") || name == "dockerfile" || name == "makefile" { return .shell }
-        if name.hasSuffix(".yml") || name.hasSuffix(".yaml") || name.hasSuffix(".toml") { return .yaml }
-        if name.hasSuffix(".md") || name.hasSuffix(".markdown") { return .markdown }
+        if ["sh", "bash", "zsh", "shell", "terminal"].contains(name) { return .shell }
+        if name.hasSuffix(".yml") || name.hasSuffix(".yaml") || name.hasSuffix(".toml") || ["yml", "yaml", "toml"].contains(name) { return .yaml }
+        if name.hasSuffix(".md") || name.hasSuffix(".markdown") || ["md", "markdown"].contains(name) { return .markdown }
 
         return .plain
     }
@@ -2329,10 +2470,7 @@ private struct SystemNote: View {
                     .font(.system(size: 14, weight: .bold))
                     .foregroundStyle(APTheme.text)
                 if !content.isEmpty {
-                    Text(content)
-                        .font(.system(size: 13, weight: .medium))
-                        .foregroundStyle(APTheme.muted)
-                        .textSelection(.enabled)
+                    MarkdownMessageText(text: content, fontSize: 13, weight: .medium, foreground: APTheme.muted)
                 }
             }
             Spacer(minLength: 0)
